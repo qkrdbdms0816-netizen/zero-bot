@@ -92,7 +92,9 @@
     .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
     .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 19px 21px; }
     .panel-title { color: #26334b; font-size: 14px; font-weight: 700; }
-    .panel-desc { margin-top: 4px; color: #9aa4b6; font-size: 10px; }
+    .panel-desc { margin-top: 4px; color: #9aa4b6; font-size: 10px; line-height: 1.6; }
+    .storage-state { display: inline-block; margin-left: 7px; color: #168a68; }
+    .storage-state.error { color: #d05d68; }
     .filters { display: flex; align-items: center; gap: 8px; }
     .search { position: relative; }
     .search svg { position: absolute; top: 10px; left: 10px; width: 15px; height: 15px; color: #9ba5b6; pointer-events: none; }
@@ -197,6 +199,30 @@
       .pagination { gap: 1px; }
       .page-button { min-width: 24px; }
     }
+    @media (max-width: 600px) {
+      .table-wrap { overflow: visible; }
+      table, tbody { display: block; width: 100%; }
+      thead { display: none; }
+      tbody tr {
+        position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        padding: 8px 0; border-top: 1px solid #f0f2f6; white-space: normal;
+      }
+      tbody td { display: block; min-width: 0; height: auto; padding: 6px 14px; border: 0; white-space: normal; overflow-wrap: anywhere; }
+      tbody td:first-child { grid-column: 1 / -1; padding-right: 42px; }
+      tbody td:nth-child(2)::before, tbody td:nth-child(3)::before,
+      tbody td:nth-child(4)::before, tbody td:nth-child(5)::before {
+        display: block; margin-bottom: 4px; color: #9aa4b6; font-size: 9px; content: "";
+      }
+      tbody td:nth-child(2)::before { content: "활동 유형"; }
+      tbody td:nth-child(3)::before { content: "날짜 및 시간"; }
+      tbody td:nth-child(4)::before { content: "가입 경로"; }
+      tbody td:nth-child(5)::before { content: "메모"; }
+      tbody td:last-child { position: absolute; top: 8px; right: 7px; width: 34px; padding: 0; }
+      .note { max-width: none; }
+      .modal { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 20px; }
+      .form-grid { grid-template-columns: 1fr; gap: 12px; }
+      .field.full { grid-column: auto; }
+    }
   </style>
 </head>
 <body>
@@ -248,25 +274,25 @@
         <section class="stats" aria-label="멤버 기록 요약">
           <article class="stat-card">
             <div class="stat-top"><span>전체 멤버</span><span class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></span></div>
-            <div class="stat-value" id="totalMembers">2,481</div><div class="stat-foot"><b>+12.8%</b> 지난달 대비</div>
+            <div class="stat-value" id="totalMembers">2,481</div><div class="stat-foot" id="memberCountBasis"></div>
           </article>
           <article class="stat-card">
-            <div class="stat-top"><span>오늘 입장</span><span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></span></div>
-            <div class="stat-value" id="todayJoins">18</div><div class="stat-foot">어제보다 <b>+4명</b></div>
+            <div class="stat-top"><span>전체 입장</span><span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></span></div>
+            <div class="stat-value" id="totalJoins">0</div><div class="stat-foot" id="todayJoins"></div>
           </article>
           <article class="stat-card">
-            <div class="stat-top"><span>오늘 퇴장</span><span class="stat-icon coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m7-7-7 7-7-7"/></svg></span></div>
-            <div class="stat-value" id="todayLeaves">3</div><div class="stat-foot">어제보다 <b>−2명</b></div>
+            <div class="stat-top"><span>전체 퇴장</span><span class="stat-icon coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m7-7-7 7-7-7"/></svg></span></div>
+            <div class="stat-value" id="totalLeaves">0</div><div class="stat-foot" id="todayLeaves"></div>
           </article>
           <article class="stat-card">
             <div class="stat-top"><span>이번 달 순증</span><span class="stat-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span></div>
-            <div class="stat-value">+126</div><div class="stat-foot">지난달보다 <b>+18.4%</b></div>
+            <div class="stat-value" id="monthlyNet">+0</div><div class="stat-foot" id="monthlyBreakdown"></div>
           </article>
         </section>
 
         <section class="panel" aria-labelledby="recordsTitle">
           <div class="panel-heading">
-            <div><div class="panel-title" id="recordsTitle">최근 활동 기록</div><div class="panel-desc">멤버의 입장 및 퇴장 내역을 확인하고 관리합니다.</div></div>
+            <div><div class="panel-title" id="recordsTitle">최근 활동 기록</div><div class="panel-desc">멤버의 입장 및 퇴장 내역을 확인하고 관리합니다.<span class="storage-state" id="storageStatus" role="status"></span></div></div>
             <div class="filters">
               <label class="search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -306,7 +332,7 @@
   <div class="modal-backdrop" id="modalBackdrop" role="presentation">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
-        <div><h2 id="modalTitle">멤버 기록 추가</h2><p>입장 또는 퇴장 내역을 직접 등록합니다.</p></div>
+        <div><h2 id="modalTitle">멤버 기록 추가</h2><p>기록 시각은 저장하는 순간 자동으로 기록됩니다.</p></div>
         <button class="close-button" id="closeModal" type="button" aria-label="닫기">×</button>
       </div>
       <form id="recordForm">
@@ -314,8 +340,6 @@
           <div class="field full"><label for="memberName">멤버 이름</label><input id="memberName" name="memberName" required maxlength="40" placeholder="이름을 입력하세요"></div>
           <div class="field"><label for="memberId">멤버 아이디</label><input id="memberId" name="memberId" maxlength="40" placeholder="@아이디"></div>
           <div class="field"><label for="activityType">활동 유형</label><select id="activityType" name="activityType"><option>입장</option><option>퇴장</option></select></div>
-          <div class="field"><label for="activityDate">날짜</label><input id="activityDate" name="activityDate" type="date" required></div>
-          <div class="field"><label for="activityTime">시간</label><input id="activityTime" name="activityTime" type="time" required></div>
           <div class="field full"><label for="activityNote">메모</label><input id="activityNote" name="activityNote" maxlength="100" placeholder="메모를 입력하세요 (선택)"></div>
         </div>
         <div class="modal-actions"><button class="secondary-button" id="cancelModal" type="button">취소</button><button class="primary-button" type="submit">기록 저장</button></div>
@@ -325,7 +349,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    const records = [
+    const STORAGE_KEY = "zero-bot-member-records-v1";
+    const MEMBER_COUNT_BASELINE = 2475;
+    let storageError = null;
+    const storageStatus = document.getElementById("storageStatus");
+    const seedRecords = [
       { name: "김민준", id: "@minjun_k", type: "입장", date: "2026-12-26", time: "09:18", channel: "초대 링크", note: "친구 추천으로 가입", initials: "민", color: "blue" },
       { name: "이서연", id: "@seoyeon_lee", type: "입장", date: "2026-12-26", time: "08:52", channel: "초대 링크", note: "—", initials: "서", color: "pink" },
       { name: "박도윤", id: "@doyun_park", type: "퇴장", date: "2026-12-26", time: "08:31", channel: "—", note: "계정 비활성화", initials: "도", color: "green" },
@@ -338,7 +366,11 @@
       { name: "임채원", id: "@chaewon_lim", type: "퇴장", date: "2026-12-25", time: "12:41", channel: "—", note: "개인 사정", initials: "채", color: "purple" },
       { name: "조현우", id: "@hyunwoo_jo", type: "입장", date: "2026-12-24", time: "20:16", channel: "초대 링크", note: "—", initials: "현", color: "pink" },
       { name: "신다은", id: "@daeun_shin", type: "입장", date: "2026-12-24", time: "18:53", channel: "검색", note: "콘텐츠 보고 가입", initials: "다", color: "blue" }
-    ];
+    ].map(({ date, time, ...record }) => ({
+      ...record,
+      timestamp: new Date(`${date}T${time}:00`).toISOString()
+    }));
+    const records = loadRecords();
     const colorStyles = {
       blue: "background:#edf0ff;color:#596fe4", pink: "background:#fff0f3;color:#d36e87",
       green: "background:#e8f7f1;color:#318d70", gold: "background:#fff5e6;color:#bd9146",
@@ -348,47 +380,132 @@
     const searchInput = document.getElementById("searchInput");
     const typeFilter = document.getElementById("typeFilter");
     const periodFilter = document.getElementById("periodFilter");
-    const dateToday = new Date();
     const toISODate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    const todayISO = toISODate(dateToday);
+    const getTodayISO = () => toISODate(new Date());
 
-    document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("ko-KR", {
-      year: "numeric", month: "long", day: "numeric", weekday: "short"
-    }).format(dateToday);
+    function loadRecords() {
+      try {
+        const savedRecords = window.localStorage.getItem(STORAGE_KEY);
+        if (savedRecords === null) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seedRecords));
+          updateStorageStatus();
+          return [...seedRecords];
+        }
+        const parsedRecords = JSON.parse(savedRecords);
+        if (!Array.isArray(parsedRecords) || !parsedRecords.every(isValidRecord)) {
+          throw new Error("저장된 멤버 기록의 형식이 올바르지 않습니다.");
+        }
+        updateStorageStatus();
+        return parsedRecords;
+      } catch (error) {
+        storageError = error;
+        updateStorageStatus();
+        return [...seedRecords];
+      }
+    }
 
-    function renderRecords() {
+    function isValidRecord(record) {
+      return record !== null && typeof record === "object"
+        && typeof record.name === "string"
+        && typeof record.id === "string"
+        && (record.type === "입장" || record.type === "퇴장")
+        && Number.isFinite(Date.parse(record.timestamp))
+        && typeof record.channel === "string"
+        && typeof record.note === "string"
+        && typeof record.initials === "string"
+        && typeof record.color === "string";
+    }
+
+    function saveRecords() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        storageError = null;
+        updateStorageStatus();
+        return true;
+      } catch (error) {
+        storageError = error;
+        updateStorageStatus();
+        return false;
+      }
+    }
+
+    function updateStorageStatus() {
+      storageStatus.classList.toggle("error", Boolean(storageError));
+      storageStatus.textContent = storageError
+        ? "저장 실패 · 브라우저 저장 공간을 확인해 주세요."
+        : "이 브라우저에 자동 저장됨";
+    }
+
+    function getLocalDate(timestamp) {
+      return toISODate(new Date(timestamp));
+    }
+
+    function getFilteredRecords() {
       const query = searchInput.value.trim().toLocaleLowerCase("ko");
       const type = typeFilter.value;
       const period = periodFilter.value;
-      const weekAgo = new Date(dateToday);
+      const todayISO = getTodayISO();
+      const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 6);
-      const filtered = records.filter(record => {
+      return records.filter(record => {
         const matchesQuery = `${record.name} ${record.id}`.toLocaleLowerCase("ko").includes(query);
         const matchesType = type === "all" || record.type === type;
-        const recordDate = new Date(`${record.date}T00:00:00`);
-        const matchesPeriod = period === "all" || (period === "today" ? record.date === todayISO : recordDate >= new Date(toISODate(weekAgo)));
+        const recordDate = getLocalDate(record.timestamp);
+        const matchesPeriod = period === "all" || (period === "today" ? recordDate === todayISO : recordDate >= toISODate(weekAgo));
         return matchesQuery && matchesType && matchesPeriod;
-      }).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      }).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    }
 
+    function renderRecords() {
+      const filtered = getFilteredRecords();
       rows.innerHTML = filtered.map(record => `
         <tr>
           <td><div class="member"><span class="avatar" style="${colorStyles[record.color] || colorStyles.blue}">${escapeHTML(record.initials)}</span><span><span class="member-name">${escapeHTML(record.name)}</span><span class="member-id">${escapeHTML(record.id)}</span></span></div></td>
           <td><span class="status ${record.type === "입장" ? "in" : "out"}">${record.type}</span></td>
-          <td>${formatDate(record.date)} <span style="color:#a1aaba">· ${escapeHTML(record.time)}</span></td>
+          <td>${formatDateTime(record.timestamp)}</td>
           <td class="channel">${escapeHTML(record.channel)}</td>
           <td class="note" title="${escapeHTML(record.note)}">${escapeHTML(record.note)}</td>
           <td><button class="row-menu" type="button" aria-label="${escapeHTML(record.name)} 기록 메뉴" title="기록 메뉴">···</button></td>
         </tr>`).join("");
       document.getElementById("emptyState").style.display = filtered.length ? "none" : "block";
       document.getElementById("recordCount").textContent = `전체 ${records.length}건 중 ${filtered.length}건 표시`;
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const now = new Date();
+      const todayISO = toISODate(now);
+      const joins = records.filter(record => record.type === "입장");
+      const leaves = records.filter(record => record.type === "퇴장");
+      const todayJoins = joins.filter(record => getLocalDate(record.timestamp) === todayISO).length;
+      const todayLeaves = leaves.filter(record => getLocalDate(record.timestamp) === todayISO).length;
+      const currentMonth = todayISO.slice(0, 7);
+      const monthlyJoins = joins.filter(record => getLocalDate(record.timestamp).startsWith(currentMonth)).length;
+      const monthlyLeaves = leaves.filter(record => getLocalDate(record.timestamp).startsWith(currentMonth)).length;
+      const monthlyNet = monthlyJoins - monthlyLeaves;
+      const number = value => new Intl.NumberFormat("ko-KR").format(value);
+
+      document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("ko-KR", {
+        year: "numeric", month: "long", day: "numeric", weekday: "short"
+      }).format(now);
+      document.getElementById("totalMembers").textContent = number(Math.max(0, MEMBER_COUNT_BASELINE + joins.length - leaves.length));
+      document.getElementById("memberCountBasis").textContent = `기록 시작 기준 ${number(MEMBER_COUNT_BASELINE)}명`;
+      document.getElementById("totalJoins").textContent = number(joins.length);
+      document.getElementById("totalLeaves").textContent = number(leaves.length);
+      document.getElementById("todayJoins").textContent = `오늘 ${number(todayJoins)}명 입장`;
+      document.getElementById("todayLeaves").textContent = `오늘 ${number(todayLeaves)}명 퇴장`;
+      document.getElementById("monthlyNet").textContent = `${monthlyNet > 0 ? "+" : ""}${number(monthlyNet)}`;
+      document.getElementById("monthlyBreakdown").textContent = `입장 ${number(monthlyJoins)} · 퇴장 ${number(monthlyLeaves)}`;
     }
 
     function escapeHTML(value) {
       return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     }
-    function formatDate(value) {
-      const [year, month, day] = value.split("-");
-      return `${year}.${month}.${day}`;
+    function formatDateTime(timestamp) {
+      const date = new Date(timestamp);
+      const dateText = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+      const timeText = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+      return `${dateText} · ${timeText}`;
     }
     function showToast(message) {
       const toast = document.getElementById("toast");
@@ -401,9 +518,6 @@
       document.getElementById("modalBackdrop").classList.remove("open");
     }
     function openModal() {
-      const now = new Date();
-      document.getElementById("activityDate").value = toISODate(now);
-      document.getElementById("activityTime").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       document.getElementById("modalBackdrop").classList.add("open");
       document.getElementById("memberName").focus();
     }
@@ -425,34 +539,35 @@
       const name = String(form.get("memberName")).trim();
       if (!name) return;
       const id = String(form.get("memberId")).trim();
-      const date = String(form.get("activityDate"));
-      const time = String(form.get("activityTime"));
       records.unshift({
         name, id: id.startsWith("@") || !id ? id : `@${id}`,
-        type: String(form.get("activityType")), date, time,
+        type: String(form.get("activityType")), timestamp: new Date().toISOString(),
         channel: "직접 등록", note: String(form.get("activityNote")).trim() || "—",
         initials: name.slice(0, 1), color: "blue"
       });
+      if (!saveRecords()) {
+        records.shift();
+        renderRecords();
+        showToast("기록을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");
+        return;
+      }
       renderRecords();
       event.currentTarget.reset();
       closeModal();
       showToast("멤버 기록이 추가되었습니다.");
     });
     document.getElementById("exportButton").addEventListener("click", () => {
-      const visible = records.filter(record => {
-        const query = searchInput.value.trim().toLocaleLowerCase("ko");
-        return (`${record.name} ${record.id}`.toLocaleLowerCase("ko").includes(query))
-          && (typeFilter.value === "all" || record.type === typeFilter.value)
-          && (periodFilter.value === "all" || (periodFilter.value === "today" ? record.date === todayISO
-            : new Date(`${record.date}T00:00:00`) >= new Date((() => { const d = new Date(dateToday); d.setDate(d.getDate() - 6); return toISODate(d); })())));
-      }).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      const visible = getFilteredRecords();
       const csvCell = value => `"${String(value).replace(/"/g, '""')}"`;
-      const csv = [["멤버 이름", "멤버 아이디", "활동 유형", "날짜", "시간", "가입 경로", "메모"], ...visible.map(r => [r.name, r.id, r.type, r.date, r.time, r.channel, r.note])]
+      const csv = [["멤버 이름", "멤버 아이디", "활동 유형", "날짜", "시간", "가입 경로", "메모"], ...visible.map(record => {
+        const date = new Date(record.timestamp);
+        return [record.name, record.id, record.type, toISODate(date), formatDateTime(record.timestamp).slice(-5), record.channel, record.note];
+      })]
         .map(row => row.map(csvCell).join(",")).join("\r\n");
       const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `zero-bot-member-records-${todayISO}.csv`;
+      link.download = `zero-bot-member-records-${getTodayISO()}.csv`;
       link.click();
       URL.revokeObjectURL(link.href);
       showToast(`${visible.length}건의 기록을 내보냈습니다.`);
