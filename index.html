@@ -572,6 +572,41 @@
       URL.revokeObjectURL(link.href);
       showToast(`${visible.length}건의 기록을 내보냈습니다.`);
     });
+        const logButton = document.createElement("button");
+    logButton.textContent = "카카오톡 알림 기록하기";
+    logButton.style.cssText = "position:fixed;bottom:20px;right:16px;z-index:9999;padding:14px 18px;border:0;border-radius:12px;background:#2563eb;color:white;font-weight:bold;";
+    document.body.appendChild(logButton);
+
+    logButton.addEventListener("click", () => {
+      const message = prompt("입장·퇴장 알림을 붙여 넣어 주세요.");
+      if (!message) return;
+
+      let added = 0;
+      message.split(/\r?\n/).forEach(line => {
+        const match = line.match(/^(.+?)님이 (들어왔습니다|나가셨습니다)\.$/);
+        if (!match) return;
+
+        const name = match[1].trim();
+        records.unshift({
+          name,
+          id: "",
+          type: match[2] === "들어왔습니다" ? "입장" : "퇴장",
+          timestamp: new Date().toISOString(),
+          channel: "카카오톡 알림",
+          note: "알림 직접 입력",
+          initials: name.slice(0, 1),
+          color: "blue"
+        });
+        added++;
+      });
+
+      if (added > 0 && saveRecords()) {
+        renderRecords();
+        showToast(`${added}건의 알림을 기록했습니다.`);
+      } else {
+        showToast("기록할 입장·퇴장 알림이 없습니다.");
+      }
+    });
     renderRecords();
   </script>
 </body>
