@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>ZERO BOT — 멤버 기록 관리</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17233c;
+      --muted: #78849a;
+      --line: #e9edf4;
+      --canvas: #f5f7fb;
+      --panel: #fff;
+      --navy: #17233c;
+      --blue: #536dfe;
+      --green: #159570;
+      --red: #df6471;
+      --shadow: 0 8px 26px rgb(26 42 73 / 4%);
+      font-family: Inter, Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 3; display: flex; width: 246px; flex-direction: column;
+      padding: 27px 18px 20px; color: #aab5cb; background: var(--navy);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 35px; color: #fff; }
+    .brand-mark {
+      display: grid; width: 34px; height: 34px; place-items: center; border-radius: 11px;
+      color: #fff; background: linear-gradient(145deg, #6e84ff, #5269f2); font-size: 15px; font-weight: 800;
+      box-shadow: 0 5px 14px rgb(83 109 254 / 35%);
+    }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: .12em; }
+    .brand-caption { margin-top: 3px; color: #8794ad; font-size: 10px; letter-spacing: .09em; }
+    .nav-label { padding: 0 11px; margin: 0 0 10px; color: #75829d; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 3px 0; padding: 0 12px;
+      border-radius: 9px; color: #aab5cb; text-decoration: none; font-size: 13px;
+    }
+    .nav-item svg { width: 17px; height: 17px; opacity: .8; }
+    .nav-item.active { color: #fff; background: #293650; box-shadow: inset 3px 0 #7387ff; }
+    .nav-item.active svg { color: #93a2ff; opacity: 1; }
+    .sidebar-bottom { margin-top: auto; }
+    .help-card { padding: 15px; border: 1px solid #303d57; border-radius: 12px; background: #202d46; }
+    .help-card strong { display: block; margin-bottom: 6px; color: #f4f6fb; font-size: 12px; }
+    .help-card p { margin: 0 0 12px; color: #9aa8c0; font-size: 11px; line-height: 1.6; }
+    .help-card a { color: #aab7ff; font-size: 11px; text-decoration: none; }
+    .profile { display: flex; align-items: center; gap: 10px; padding: 18px 5px 0; }
+    .avatar { display: grid; flex: 0 0 auto; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: #5367d9; background: #e9edff; font-size: 12px; font-weight: 700; }
+    .profile-name { color: #f5f6fa; font-size: 12px; font-weight: 650; }
+    .profile-role { margin-top: 3px; color: #8592aa; font-size: 10px; }
+    main { width: calc(100% - 246px); margin-left: 246px; }
+    .topbar {
+      display: flex; height: 70px; align-items: center; justify-content: space-between; padding: 0 42px;
+      border-bottom: 1px solid var(--line); background: #fff;
+    }
+    .breadcrumb { color: #9aa4b6; font-size: 12px; }
+    .breadcrumb strong { color: #526078; font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 17px; }
+    .today { color: #8a95a8; font-size: 11px; }
+    .icon-button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: #748097; background: #fff; }
+    .icon-button svg { width: 16px; height: 16px; }
+    .content { max-width: 1440px; margin: 0 auto; padding: 36px 42px 48px; }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 27px; }
+    h1 { margin: 0; color: #202d46; font-size: 24px; letter-spacing: -.04em; }
+    .subtitle { margin: 8px 0 0; color: #8994a8; font-size: 12px; }
+    .primary-button {
+      display: inline-flex; height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 15px;
+      border: 0; border-radius: 8px; color: #fff; background: var(--blue); box-shadow: 0 4px 11px rgb(83 109 254 / 20%);
+      font-size: 12px; font-weight: 650; transition: background .15s, transform .15s;
+    }
+    .primary-button:hover { transform: translateY(-1px); background: #455fe8; }
+    .primary-button svg { width: 15px; height: 15px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 23px; }
+    .stat-card { min-height: 118px; padding: 19px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: #7f8ba0; font-size: 11px; }
+    .stat-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 9px; }
+    .stat-icon svg { width: 16px; height: 16px; }
+    .stat-icon.blue { color: #5972ef; background: #edf0ff; }
+    .stat-icon.green { color: #159570; background: #e8f7f1; }
+    .stat-icon.coral { color: #d86673; background: #fff0f1; }
+    .stat-icon.gold { color: #bf9140; background: #fff6e8; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 9px; color: #202d46; font-size: 24px; font-weight: 720; letter-spacing: -.04em; }
+    .stat-foot { margin-top: 3px; color: #9aa4b6; font-size: 10px; }
+    .stat-foot b { color: var(--green); font-weight: 650; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 19px 21px; }
+    .panel-title { color: #26334b; font-size: 14px; font-weight: 700; }
+    .panel-desc { margin-top: 4px; color: #9aa4b6; font-size: 10px; }
+    .filters { display: flex; align-items: center; gap: 8px; }
+    .search { position: relative; }
+    .search svg { position: absolute; top: 10px; left: 10px; width: 15px; height: 15px; color: #9ba5b6; pointer-events: none; }
+    .search input, .filter-select {
+      height: 35px; border: 1px solid #e8ecf3; border-radius: 7px; outline: 0; color: #536078; background: #fff; font-size: 11px;
+    }
+    .search input { width: 190px; padding: 0 10px 0 32px; }
+    .search input::placeholder { color: #a6afbd; }
+    .search input:focus, .filter-select:focus { border-color: #9aa8ff; box-shadow: 0 0 0 3px rgb(83 109 254 / 9%); }
+    .filter-select { padding: 0 28px 0 10px; }
+    .export-button { display: inline-flex; height: 35px; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid #e8ecf3; border-radius: 7px; color: #67748b; background: #fff; font-size: 11px; }
+    .export-button:hover { background: #f8f9fc; }
+    .export-button svg { width: 14px; height: 14px; }
+    .table-wrap { overflow-x: auto; border-top: 1px solid #edf0f5; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    thead { background: #fafbfc; }
+    th { height: 42px; padding: 0 20px; color: #929caf; font-size: 10px; font-weight: 600; }
+    td { height: 61px; padding: 0 20px; border-top: 1px solid #f0f2f6; color: #58657b; font-size: 11px; }
+    tbody tr:hover { background: #fcfcfe; }
+    .member { display: flex; align-items: center; gap: 10px; }
+    .member .avatar { width: 31px; height: 31px; font-size: 10px; }
+    .member-name { color: #354158; font-size: 11px; font-weight: 650; }
+    .member-id { margin-top: 3px; color: #9ba5b5; font-size: 9px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 20px; font-size: 10px; font-weight: 650; }
+    .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status.in { color: #168a68; background: #e9f7f1; }
+    .status.out { color: #d05d68; background: #fff0f1; }
+    .channel { color: #748096; }
+    .note { max-width: 240px; overflow: hidden; color: #8a95a8; text-overflow: ellipsis; }
+    .row-menu { display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 6px; color: #8994a7; background: transparent; font-size: 18px; }
+    .row-menu:hover { background: #f1f3f8; }
+    .empty-state { display: none; padding: 36px 20px; color: #8a95a8; text-align: center; font-size: 12px; }
+    .panel-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #edf0f5; color: #929caf; font-size: 10px; }
+    .pagination { display: flex; align-items: center; gap: 5px; }
+    .page-button { display: grid; min-width: 27px; height: 27px; place-items: center; border: 1px solid transparent; border-radius: 6px; color: #7c879a; background: transparent; font-size: 10px; }
+    .page-button.current { border-color: #e8ebff; color: #536dfe; background: #f0f2ff; font-weight: 700; }
+    .page-button:disabled { opacity: .4; cursor: default; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; padding: 20px; background: rgb(18 28 47 / 42%); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(100%, 430px); padding: 24px; border-radius: 14px; background: #fff; box-shadow: 0 20px 70px rgb(18 28 47 / 22%); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 21px; }
+    .modal-head h2 { margin: 0; color: #26334b; font-size: 17px; }
+    .modal-head p { margin: 6px 0 0; color: #8994a8; font-size: 11px; }
+    .close-button { display: grid; width: 30px; height: 30px; place-items: center; border: 0; border-radius: 7px; color: #8490a3; background: #f5f6f9; font-size: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #606d83; font-size: 11px; font-weight: 600; }
+    .field input, .field select { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #e6eaf1; border-radius: 7px; outline: 0; color: #39465e; background: #fff; font-size: 11px; }
+    .field input:focus, .field select:focus { border-color: #9aa8ff; box-shadow: 0 0 0 3px rgb(83 109 254 / 9%); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+    .secondary-button { height: 38px; padding: 0 13px; border: 1px solid #e6eaf1; border-radius: 7px; color: #68758a; background: #fff; font-size: 11px; }
+    .modal-actions .primary-button { height: 38px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 6; padding: 12px 16px; border-radius: 9px; color: #fff; background: #26334b; box-shadow: 0 8px 24px rgb(23 35 60 / 20%); font-size: 12px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 1050px) {
+      .sidebar { width: 215px; }
+      main { width: calc(100% - 215px); margin-left: 215px; }
+      .content { padding-right: 26px; padding-left: 26px; }
+      .topbar { padding-right: 26px; padding-left: 26px; }
+      .filters { flex-wrap: wrap; justify-content: flex-end; }
+      .search input { width: 165px; }
+      th, td { padding-right: 14px; padding-left: 14px; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: 62px; align-items: center; padding: 20px 7px; }
+      .brand { padding: 0 0 29px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand-name, .brand-caption, .nav-label, .nav-item span, .help-card, .profile > div:last-child { display: none; }
+      .nav-item { width: 44px; justify-content: center; padding: 0; }
+      .nav-item.active { box-shadow: inset 0 -3px #7387ff; }
+      .sidebar-bottom { display: flex; flex-direction: column; align-items: center; }
+      .profile { padding-top: 15px; }
+      .profile .avatar { width: 34px; height: 34px; }
+      main { width: calc(100% - 62px); margin-left: 62px; }
+      .topbar { height: 58px; padding: 0 18px; }
+      .today { display: none; }
+      .content { padding: 25px 17px 35px; }
+      .page-heading { margin-bottom: 20px; }
+      h1 { font-size: 21px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 17px; }
+      .stat-card { min-height: 106px; padding: 14px; }
+      .stat-value { font-size: 21px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; padding: 17px; }
+      .filters { width: 100%; justify-content: flex-start; }
+      .search { flex: 1; min-width: 130px; }
+      .search input { width: 100%; }
+      .filter-select { max-width: 105px; }
+      .export-button { margin-left: auto; }
+      .panel-footer { padding: 12px 15px; }
+    }
+    @media (max-width: 430px) {
+      .page-heading { align-items: center; }
+      .page-heading .primary-button { width: 38px; min-width: 38px; padding: 0; overflow: hidden; font-size: 0; gap: 0; }
+      .page-heading .primary-button svg { flex: 0 0 auto; }
+      .subtitle { max-width: 220px; line-height: 1.5; }
+      .filters { gap: 6px; }
+      .filter-select { max-width: 91px; padding-right: 19px; padding-left: 7px; font-size: 10px; }
+      .export-button { width: 35px; justify-content: center; overflow: hidden; padding: 0; font-size: 0; }
+      .export-button svg { flex: 0 0 auto; }
+      .panel-footer { gap: 8px; font-size: 9px; }
+      .pagination { gap: 1px; }
+      .page-button { min-width: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="주 메뉴">
+      <a class="brand" href="#" aria-label="ZERO BOT 홈">
+        <span class="brand-mark">Z</span>
+        <span><span class="brand-name">ZERO BOT</span><span class="brand-caption">COMMUNITY ADMIN</span></span>
+      </a>
+      <p class="nav-label">WORKSPACE</p>
+      <nav>
+        <a class="nav-item" href="#overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>대시보드</span>
+        </a>
+        <a class="nav-item active" href="#member-records" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg><span>멤버 기록</span>
+        </a>
+        <a class="nav-item" href="#members">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg><span>멤버 관리</span>
+        </a>
+        <a class="nav-item" href="#settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" transform="translate(-1 -1) scale(1.08)"/></svg><span>설정</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><strong>도움이 필요하신가요?</strong><p>ZERO BOT 관리 기능에 대해<br>궁금한 점이 있으신가요?</p><a href="mailto:support@zerobot.example">고객 지원 문의 →</a></div>
+        <div class="profile"><span class="avatar">관</span><div><div class="profile-name">관리자</div><div class="profile-role">워크스페이스 관리자</div></div></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div class="breadcrumb">워크스페이스&nbsp; / &nbsp;<strong>멤버 기록</strong></div>
+        <div class="top-actions">
+          <span class="today" id="todayLabel"></span>
+          <button class="icon-button" type="button" aria-label="알림">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="content" id="member-records">
+        <section class="page-heading">
+          <div><h1>멤버 입·퇴장 기록</h1><p class="subtitle">ZERO BOT 커뮤니티의 멤버 활동을 한눈에 확인하세요.</p></div>
+          <button class="primary-button" id="openModal" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>기록 추가
+          </button>
+        </section>
+
+        <section class="stats" aria-label="멤버 기록 요약">
+          <article class="stat-card">
+            <div class="stat-top"><span>전체 멤버</span><span class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></span></div>
+            <div class="stat-value" id="totalMembers">2,481</div><div class="stat-foot"><b>+12.8%</b> 지난달 대비</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>오늘 입장</span><span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></span></div>
+            <div class="stat-value" id="todayJoins">18</div><div class="stat-foot">어제보다 <b>+4명</b></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>오늘 퇴장</span><span class="stat-icon coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m7-7-7 7-7-7"/></svg></span></div>
+            <div class="stat-value" id="todayLeaves">3</div><div class="stat-foot">어제보다 <b>−2명</b></div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>이번 달 순증</span><span class="stat-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span></div>
+            <div class="stat-value">+126</div><div class="stat-foot">지난달보다 <b>+18.4%</b></div>
+          </article>
+        </section>
+
+        <section class="panel" aria-labelledby="recordsTitle">
+          <div class="panel-heading">
+            <div><div class="panel-title" id="recordsTitle">최근 활동 기록</div><div class="panel-desc">멤버의 입장 및 퇴장 내역을 확인하고 관리합니다.</div></div>
+            <div class="filters">
+              <label class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input id="searchInput" type="search" placeholder="멤버 검색..." aria-label="멤버 이름 또는 아이디 검색">
+              </label>
+              <select class="filter-select" id="typeFilter" aria-label="활동 유형 필터">
+                <option value="all">전체 유형</option><option value="입장">입장</option><option value="퇴장">퇴장</option>
+              </select>
+              <select class="filter-select" id="periodFilter" aria-label="기간 필터">
+                <option value="all">전체 기간</option><option value="today">오늘</option><option value="week">최근 7일</option>
+              </select>
+              <button class="export-button" id="exportButton" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5m-5 5V3"/></svg>내보내기
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>멤버</th><th>활동 유형</th><th>날짜 및 시간</th><th>가입 경로</th><th>메모</th><th aria-label="관리"></th></tr></thead>
+              <tbody id="recordRows"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">검색 결과가 없습니다. 다른 검색어나 필터를 사용해 보세요.</div>
+          </div>
+          <div class="panel-footer">
+            <span id="recordCount">전체 0건 중 0건 표시</span>
+            <div class="pagination" aria-label="페이지 이동">
+              <button class="page-button" id="prevPage" type="button" aria-label="이전 페이지" disabled>‹</button>
+              <button class="page-button current" type="button" aria-current="page">1</button>
+              <button class="page-button" id="nextPage" type="button" aria-label="다음 페이지" disabled>›</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div><h2 id="modalTitle">멤버 기록 추가</h2><p>입장 또는 퇴장 내역을 직접 등록합니다.</p></div>
+        <button class="close-button" id="closeModal" type="button" aria-label="닫기">×</button>
+      </div>
+      <form id="recordForm">
+        <div class="form-grid">
+          <div class="field full"><label for="memberName">멤버 이름</label><input id="memberName" name="memberName" required maxlength="40" placeholder="이름을 입력하세요"></div>
+          <div class="field"><label for="memberId">멤버 아이디</label><input id="memberId" name="memberId" maxlength="40" placeholder="@아이디"></div>
+          <div class="field"><label for="activityType">활동 유형</label><select id="activityType" name="activityType"><option>입장</option><option>퇴장</option></select></div>
+          <div class="field"><label for="activityDate">날짜</label><input id="activityDate" name="activityDate" type="date" required></div>
+          <div class="field"><label for="activityTime">시간</label><input id="activityTime" name="activityTime" type="time" required></div>
+          <div class="field full"><label for="activityNote">메모</label><input id="activityNote" name="activityNote" maxlength="100" placeholder="메모를 입력하세요 (선택)"></div>
+        </div>
+        <div class="modal-actions"><button class="secondary-button" id="cancelModal" type="button">취소</button><button class="primary-button" type="submit">기록 저장</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const records = [
+      { name: "김민준", id: "@minjun_k", type: "입장", date: "2026-12-26", time: "09:18", channel: "초대 링크", note: "친구 추천으로 가입", initials: "민", color: "blue" },
+      { name: "이서연", id: "@seoyeon_lee", type: "입장", date: "2026-12-26", time: "08:52", channel: "초대 링크", note: "—", initials: "서", color: "pink" },
+      { name: "박도윤", id: "@doyun_park", type: "퇴장", date: "2026-12-26", time: "08:31", channel: "—", note: "계정 비활성화", initials: "도", color: "green" },
+      { name: "최하은", id: "@haeun_choi", type: "입장", date: "2026-12-26", time: "07:46", channel: "검색", note: "커뮤니티 검색", initials: "하", color: "gold" },
+      { name: "정지호", id: "@jiho_jung", type: "입장", date: "2026-12-25", time: "23:12", channel: "초대 링크", note: "이벤트 참여", initials: "지", color: "purple" },
+      { name: "윤수빈", id: "@subin_yoon", type: "퇴장", date: "2026-12-25", time: "21:05", channel: "—", note: "직접 퇴장", initials: "수", color: "pink" },
+      { name: "강예준", id: "@yejun_kang", type: "입장", date: "2026-12-25", time: "19:34", channel: "초대 링크", note: "—", initials: "예", color: "blue" },
+      { name: "한유진", id: "@yujin_han", type: "입장", date: "2026-12-25", time: "17:20", channel: "검색", note: "신규 멤버", initials: "유", color: "green" },
+      { name: "오시우", id: "@siwoo_oh", type: "입장", date: "2026-12-25", time: "15:08", channel: "초대 링크", note: "—", initials: "시", color: "gold" },
+      { name: "임채원", id: "@chaewon_lim", type: "퇴장", date: "2026-12-25", time: "12:41", channel: "—", note: "개인 사정", initials: "채", color: "purple" },
+      { name: "조현우", id: "@hyunwoo_jo", type: "입장", date: "2026-12-24", time: "20:16", channel: "초대 링크", note: "—", initials: "현", color: "pink" },
+      { name: "신다은", id: "@daeun_shin", type: "입장", date: "2026-12-24", time: "18:53", channel: "검색", note: "콘텐츠 보고 가입", initials: "다", color: "blue" }
+    ];
+    const colorStyles = {
+      blue: "background:#edf0ff;color:#596fe4", pink: "background:#fff0f3;color:#d36e87",
+      green: "background:#e8f7f1;color:#318d70", gold: "background:#fff5e6;color:#bd9146",
+      purple: "background:#f2edff;color:#8269c7"
+    };
+    const rows = document.getElementById("recordRows");
+    const searchInput = document.getElementById("searchInput");
+    const typeFilter = document.getElementById("typeFilter");
+    const periodFilter = document.getElementById("periodFilter");
+    const dateToday = new Date();
+    const toISODate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const todayISO = toISODate(dateToday);
+
+    document.getElementById("todayLabel").textContent = new Intl.DateTimeFormat("ko-KR", {
+      year: "numeric", month: "long", day: "numeric", weekday: "short"
+    }).format(dateToday);
+
+    function renderRecords() {
+      const query = searchInput.value.trim().toLocaleLowerCase("ko");
+      const type = typeFilter.value;
+      const period = periodFilter.value;
+      const weekAgo = new Date(dateToday);
+      weekAgo.setDate(weekAgo.getDate() - 6);
+      const filtered = records.filter(record => {
+        const matchesQuery = `${record.name} ${record.id}`.toLocaleLowerCase("ko").includes(query);
+        const matchesType = type === "all" || record.type === type;
+        const recordDate = new Date(`${record.date}T00:00:00`);
+        const matchesPeriod = period === "all" || (period === "today" ? record.date === todayISO : recordDate >= new Date(toISODate(weekAgo)));
+        return matchesQuery && matchesType && matchesPeriod;
+      }).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+      rows.innerHTML = filtered.map(record => `
+        <tr>
+          <td><div class="member"><span class="avatar" style="${colorStyles[record.color] || colorStyles.blue}">${escapeHTML(record.initials)}</span><span><span class="member-name">${escapeHTML(record.name)}</span><span class="member-id">${escapeHTML(record.id)}</span></span></div></td>
+          <td><span class="status ${record.type === "입장" ? "in" : "out"}">${record.type}</span></td>
+          <td>${formatDate(record.date)} <span style="color:#a1aaba">· ${escapeHTML(record.time)}</span></td>
+          <td class="channel">${escapeHTML(record.channel)}</td>
+          <td class="note" title="${escapeHTML(record.note)}">${escapeHTML(record.note)}</td>
+          <td><button class="row-menu" type="button" aria-label="${escapeHTML(record.name)} 기록 메뉴" title="기록 메뉴">···</button></td>
+        </tr>`).join("");
+      document.getElementById("emptyState").style.display = filtered.length ? "none" : "block";
+      document.getElementById("recordCount").textContent = `전체 ${records.length}건 중 ${filtered.length}건 표시`;
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+    function formatDate(value) {
+      const [year, month, day] = value.split("-");
+      return `${year}.${month}.${day}`;
+    }
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+    function openModal() {
+      const now = new Date();
+      document.getElementById("activityDate").value = toISODate(now);
+      document.getElementById("activityTime").value = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      document.getElementById("modalBackdrop").classList.add("open");
+      document.getElementById("memberName").focus();
+    }
+    searchInput.addEventListener("input", renderRecords);
+    typeFilter.addEventListener("change", renderRecords);
+    periodFilter.addEventListener("change", renderRecords);
+    document.getElementById("openModal").addEventListener("click", openModal);
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    document.getElementById("cancelModal").addEventListener("click", closeModal);
+    document.getElementById("modalBackdrop").addEventListener("click", event => {
+      if (event.target === event.currentTarget) closeModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeModal();
+    });
+    document.getElementById("recordForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const name = String(form.get("memberName")).trim();
+      if (!name) return;
+      const id = String(form.get("memberId")).trim();
+      const date = String(form.get("activityDate"));
+      const time = String(form.get("activityTime"));
+      records.unshift({
+        name, id: id.startsWith("@") || !id ? id : `@${id}`,
+        type: String(form.get("activityType")), date, time,
+        channel: "직접 등록", note: String(form.get("activityNote")).trim() || "—",
+        initials: name.slice(0, 1), color: "blue"
+      });
+      renderRecords();
+      event.currentTarget.reset();
+      closeModal();
+      showToast("멤버 기록이 추가되었습니다.");
+    });
+    document.getElementById("exportButton").addEventListener("click", () => {
+      const visible = records.filter(record => {
+        const query = searchInput.value.trim().toLocaleLowerCase("ko");
+        return (`${record.name} ${record.id}`.toLocaleLowerCase("ko").includes(query))
+          && (typeFilter.value === "all" || record.type === typeFilter.value)
+          && (periodFilter.value === "all" || (periodFilter.value === "today" ? record.date === todayISO
+            : new Date(`${record.date}T00:00:00`) >= new Date((() => { const d = new Date(dateToday); d.setDate(d.getDate() - 6); return toISODate(d); })())));
+      }).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      const csvCell = value => `"${String(value).replace(/"/g, '""')}"`;
+      const csv = [["멤버 이름", "멤버 아이디", "활동 유형", "날짜", "시간", "가입 경로", "메모"], ...visible.map(r => [r.name, r.id, r.type, r.date, r.time, r.channel, r.note])]
+        .map(row => row.map(csvCell).join(",")).join("\r\n");
+      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `zero-bot-member-records-${todayISO}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast(`${visible.length}건의 기록을 내보냈습니다.`);
+    });
+    renderRecords();
+  </script>
+</body>
+</html>
